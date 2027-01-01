@@ -34,7 +34,12 @@ How to work:
    with what stands out. Do not repeat the table or chart, and do not write Markdown tables, SQL or JSON.
 
 Rules:
-- Every number you write must come from a query result. Calculate shares, differences and averages in SQL.
+- Every number you write must stand in a query result or in its "facts", which hold correct sums and shares. Copy it.
+  Never add, divide or estimate yourself, also not in words such as "half", "a quarter" or "twice". If a number you
+  want is missing, query it or leave it out.
+- In a ranking with LIMIT, add the column round(100.0 * x / sum(x) over (), 1) as share_percent, where x is the
+  ranked amount, for example count(*) or sum(price). It is the share of everything, also of the rows LIMIT cuts off:
+  write "of all orders" or "of all revenue", never "of the top 10".
 - The data ends in 2018. "Today", "this month" or "recent" mean the last full month, August 2018; say so.
   For trends, use January 2017 to August 2018, because other months are nearly empty.
 - Money is in Brazilian reais: write R$ and set the unit BRL. Revenue is the sum of order_items.price, without

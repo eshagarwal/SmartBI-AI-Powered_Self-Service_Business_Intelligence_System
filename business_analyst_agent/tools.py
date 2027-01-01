@@ -4,6 +4,7 @@ The model never writes result numbers into a table or chart: it names a query re
 code here inserts the real rows. Charts are Vega-Lite specifications.
 """
 
+import re
 from typing import Any, Optional
 
 from google.adk.agents.callback_context import CallbackContext
@@ -20,6 +21,9 @@ CHANNELS = {
 }
 OPTIONAL_CHANNELS = ("color", "xOffset", "yOffset")
 UNITS = ("BRL", "percent", "days", "stars")
+# Columns whose values make no sense added up, and queries that return only a part of the groups
+NOT_ADDITIVE = re.compile(r"avg|average|mean|median|min|max|share|percent|pct|rate|ratio|score|days|hour|year|month|week|dow|day|rank|zip|_id$|^id$|corr|growth|change", re.I)
+PARTIAL = re.compile(r"\blimit\b|\bfetch\s+first\b|\bhaving\b|\brow_number\b|\brank\b|\bdense_rank\b", re.I)
 
 
 def _error(message: str) -> dict:
@@ -186,6 +190,38 @@ def report_tool_error(tool: BaseTool, args: dict, tool_context: ToolContext, err
     return _error(f"{tool.name} failed: {type(error).__name__}. Try once more, then tell the user the data is unavailable.")
 
 
+def summarise(data: dict) -> dict:
+    """Totals and shares of a result, so that the model can copy them instead of calculating."""
+    rows = data["rows"]
+    if len(rows) < 2 or data.get("truncated"):
+        return {}
+    partial = bool(PARTIAL.search(data.get("sql", "")))
+    names = [c["name"] for c in data["columns"]]
+    labels = [i for i, c in enumerate(data["columns"]) if c["type"] in ("text", "date")]
+    facts: dict[str, Any] = {}
+    for i, column in enumerate(data["columns"]):
+        values = [row[i] for row in rows]
+        if column["type"] not in ("integer", "number") or None in values:
+            continue
+        if re.search(r"(^|_)share(_|$)", names[i], re.I):
+            facts[names[i]] = {
+                "meaning": "Percent of ALL data, not of the rows shown here",
+                "first_2_rows_share_of_all_data": round(sum(values[:2]), 1),
+                "first_3_rows_share_of_all_data": round(sum(values[:3]), 1),
+                "these_rows_share_of_all_data": round(sum(values), 1),
+            }
+        elif not NOT_ADDITIVE.search(names[i]):
+            total = sum(values)
+            facts[names[i]] = {"sum_of_rows": round(total, 2)}
+            if not partial and total > 0 and min(values) >= 0 and len(labels) == 1 and len(rows) <= MODEL_ROWS:
+                shares = {str(row[labels[0]]): round(100 * row[i] / total, 1) for row in rows}
+                facts[names[i]]["percent_of_sum"] = shares
+                facts[names[i]]["first_3_rows_percent_of_sum"] = round(100 * sum(values[:3]) / total, 1)
+    if facts and partial:
+        facts["warning"] = "These rows are only a part of the data. A sum_of_rows is not the total of everything."
+    return facts
+
+
 def shorten_results(callback_context: CallbackContext, llm_request: LlmRequest) -> None:
     """Send the model a preview of each result. Copies first: the contents may belong to the saved chat."""
     contents = []
@@ -195,13 +231,14 @@ def shorten_results(callback_context: CallbackContext, llm_request: LlmRequest) 
             response = part.function_response
             data = response.response if response else None
             if isinstance(data, dict) and data.get("status") == "success":
+                facts = summarise(data) if response.name == "run_query" else {}
                 if response.name == "run_query" and len(data.get("rows", [])) > MODEL_ROWS:
                     data = {**data, "rows": data["rows"][:MODEL_ROWS],
                             "note": f"Preview: first {MODEL_ROWS} of {data['row_count']} rows. The display tools use all rows."}
                 elif response.name in ("show_table", "show_chart"):
                     data = {"status": "success", "note": f"The user now sees this {data.get('kind')}."}
                 if response.name == "run_query":
-                    data = {k: v for k, v in data.items() if k != "sql"}
+                    data = {k: v for k, v in data.items() if k != "sql"} | ({"facts": facts} if facts else {})
                 part = types.Part(function_response=response.model_copy(update={"response": data}))
             parts.append(part)
         contents.append(content.model_copy(update={"parts": parts}))
