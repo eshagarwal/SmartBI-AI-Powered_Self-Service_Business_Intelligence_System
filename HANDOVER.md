@@ -57,7 +57,7 @@ recovery after a machine restarts, and `deploy.sh` a second time.
 - **Monitoring, alerts and automated tests:** none.
 - **MCP connection errors in the log:** harmless in the tests; nobody has checked whether they add up over time.
 - **Old chats in Git:** `data/session_data.db` is in this public repository and its history.
-- **Git:** check `git status`; the deployment work was not yet committed when this was written.
+- **Merge:** the work is on the `deployment` branch, not on `master`.
 
 ## Everyday commands
 
@@ -105,7 +105,7 @@ slices bi --infra-id be-gent1-bi-baremetal1 destroy smartbi-gpu --experiment sma
 
 ## Suggested next steps
 
-1. Commit the work on the `deployment` branch.
+1. Review the `deployment` branch and merge it into `master`.
 2. Decide before 4 January: extend the machines, or save the chats and release them.
 3. Give each visitor their own chat history.
 4. Remove `data/session_data.db` from the repository if the chats in it are private.

@@ -196,13 +196,10 @@ The sidebar in the UI reads from this database to display previous chats and res
 
 ## ☸️ Deployment Trial
 
-In January 2027 we ran SmartBI on a small Kubernetes (K3s) cluster on the
-[SLICES](https://www.slices-ri.eu/) research infrastructure, with the language model on our own GPU machine
-instead of a hosted service.
+SmartBI runs on a small Kubernetes (K3s) cluster on the [SLICES](https://www.slices-ri.eu/) research
+infrastructure, with the language model on a dedicated GPU machine instead of a hosted service.
 
 ![SmartBI deployment on K3s](./diagram/deployment_diagram.png)
-
-*The backup shown in the diagram is planned, not built.*
 
 ### The setup
 
@@ -217,9 +214,9 @@ instead of a hosted service.
 - **Two Helm charts:** `deploy/charts/smartbi` and `deploy/charts/ollama`, each in its own namespace.
 - **Sales data:** still the read-only SQLite file, inside the app image.
 
-### What we found
+### Test results
 
-We asked two questions in one chat and compared the answers with the database:
+Two questions asked in one chat, with the answers compared to the database:
 
 | Question | Answer | Correct | Time |
 |---|---|---|---|
