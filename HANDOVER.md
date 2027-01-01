@@ -18,12 +18,13 @@ SLICES experiment `smartbi-20270101`, site Ghent, Ubuntu 24.04.3, private addres
 | Machine | Type | Runs |
 |---|---|---|
 | `smartbi-server` | VM `small` (2 CPUs, 4 GB) | K3s server v1.37.4, Helm |
-| `smartbi-app` | VM `medium` (4 CPUs, 8 GB) | SmartBI, PostgreSQL 17 |
+| `smartbi-app` | VM `medium` (4 CPUs, 8 GB) | SmartBI, the MCP service, PostgreSQL 17 for chats, PostgreSQL 17 for sales data |
 | `smartbi-gpu` | Bare metal `pcgen08-gpu4500` (RTX PRO 4500, 32 GB) | Ollama with `qwen3.8:27b-mtp-q4_K_M` |
 
-- Namespace `smartbi`: the app, PostgreSQL and ngrok. Namespace `llm`: Ollama, reachable only inside the cluster.
-- The sales data is read-only inside the app image. New chats are stored in PostgreSQL.
-- The secrets `postgres` and `ngrok` exist only in the cluster.
+- Namespace `smartbi`: `smartbi` (page and API), `olist-mcp`, `olist-db` (sales data), `postgres` (chats) and `ngrok`.
+- Namespace `llm`: Ollama, reachable only inside the cluster.
+- `olist-db` runs the public image `docker.io/eshagarwal/smartbi-olist-db:1.0`. The agent uses a role that can only read.
+- The secrets `postgres`, `olist` and `ngrok` exist only in the cluster.
 
 ## What was done
 
@@ -32,30 +33,35 @@ SLICES experiment `smartbi-20270101`, site Ghent, Ubuntu 24.04.3, private addres
 2. **Image:** local chat history and `.env` are kept out of it (`.dockerignore`).
 3. **Infrastructure:** machines, GPU driver, K3s and two Helm charts, all scripted in `deploy/`.
 4. **Access:** an ngrok tunnel with a username and password.
+5. **New version:** a React page with charts and tables replaced Streamlit, ADK was upgraded to version 2, the MCP
+   server became a service of its own, and the sales data moved from SQLite to PostgreSQL.
 
 ## What was tested
 
 | Check | Result |
 |---|---|
-| Chat history on SQLite and on an empty PostgreSQL | Passed |
-| Container image with PostgreSQL in Podman (ARM, on the Mac) | Passed |
-| All three machines reach each other over private addresses | Passed |
-| Two questions in one chat, answered by Qwen on the GPU | Both correct (99,441 orders, 625 canceled), 5 s and 7 s |
+| Sales data in PostgreSQL compared with SQLite, every value | Equal |
+| Role `smartbi_reader` tries to change data | Refused |
+| `deploy/smoke_test.py`: four questions, three chats at once | All passed, 11 to 34 s |
+| One browser opens, lists or deletes another browser's chat | Refused |
+| Line, bar, donut and table answers in the browser, on desktop and phone width | Passed |
+| Saved chats after a reload, stopping an answer, deleting a chat | Passed |
+| Chart saved as PNG: bar chart, and line chart with trend line | Passed |
 | Public address without the login | Refused (401) |
 
-**Not tested:** a chat through the public address by Claude, several users at once, long-running use,
-recovery after a machine restarts, and `deploy.sh` a second time.
+**Not tested:** a chat through the public address by Claude, many users at once, long-running use,
+recovery after a machine restarts, and area, scatter and heatmap charts on the cluster.
 
 ## Not in scope, or not done
 
 - **Backup:** none. Chat history is lost with the machines.
-- **Separate users:** everyone with the login sees the same chat history.
+- **Accounts:** chats belong to a browser cookie. The chats from the first version are still in the database,
+  under the old shared user, and no longer appear on the page.
 - **Failover:** one copy of each part. If a machine stops, that part stops.
-- **Sales data in PostgreSQL:** it stays in SQLite, by choice.
-- **Image builds on GitHub and a registry:** the image is built on `smartbi-app` instead.
+- **Cluster from Docker Hub:** `eshagarwal/smartbi-app:latest` holds the new version since 1 January 2027, but
+  `deploy.sh` still builds its own image on the machine `smartbi-app`. Code changes do not reach Docker Hub by themselves.
 - **Traefik, own domain, own certificate:** ngrok replaces them.
-- **Monitoring, alerts and automated tests:** none.
-- **MCP connection errors in the log:** harmless in the tests; nobody has checked whether they add up over time.
+- **Monitoring and alerts:** none.
 - **Old chats in Git:** `data/session_data.db` is in this public repository and its history.
 - **Merge:** the work is on the `deployment` branch, not on `master`.
 
@@ -73,10 +79,10 @@ bash deploy/deploy.sh                                                    # put c
 bash deploy/connect-ngrok.sh                                             # new password; the old one stops working
 ```
 
-Ask two test questions:
+Ask the test questions and check the access rules:
 
 ```bash
-slices bi ssh smartbi-server -- 'sudo k3s kubectl -n smartbi exec -i deploy/smartbi -- uv run python -' < deploy/smoke_test.py 2>&1 | grep '^##'
+slices bi ssh smartbi-server -- 'sudo k3s kubectl -n smartbi exec -i deploy/smartbi -- python -' < deploy/smoke_test.py 2>&1 | grep '^##'
 ```
 
 Save the chat history to this computer. The file contains people's questions, so keep it out of Git:
@@ -107,5 +113,4 @@ slices bi --infra-id be-gent1-bi-baremetal1 destroy smartbi-gpu --experiment sma
 
 1. Review the `deployment` branch and merge it into `master`.
 2. Decide before 4 January: extend the machines, or save the chats and release them.
-3. Give each visitor their own chat history.
-4. Remove `data/session_data.db` from the repository if the chats in it are private.
+3. Remove `data/session_data.db` from the repository if the chats in it are private.
