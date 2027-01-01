@@ -12,3 +12,5 @@ data/olist.sqlite
 .DS_Store
 # Installed with "npx skills add"; skills-lock.json records which
 .claude/skills/
+# Full-size recording for YouTube; the README uses the smaller copy
+demo/SmartBI-demo.mp4
