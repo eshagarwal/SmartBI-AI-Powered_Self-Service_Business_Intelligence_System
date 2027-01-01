@@ -1,0 +1,91 @@
+# The sales data, and the MCP service that lets the agent query it.
+# The secret "olist" (keys: admin-password, reader-password) is created outside Helm.
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-db
+spec:
+  selector: {app: olist-db}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: olist-db
+spec:
+  serviceName: olist-db
+  selector: {matchLabels: {app: olist-db}}
+  template:
+    metadata:
+      labels: {app: olist-db}
+    spec:
+      enableServiceLinks: false
+      nodeSelector: {smartbi/role: {{ .Values.nodeRole }}}
+      containers:
+        - name: postgres
+          image: {{ .Values.olist.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: olist, key: admin-password}}
+            - name: SMARTBI_READER_PASSWORD
+              valueFrom: {secretKeyRef: {name: olist, key: reader-password}}
+          ports: [{containerPort: 5432}]
+          # During the first load the server listens on its local socket only, so this waits for the data
+          readinessProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, olist]}
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {memory: 1536Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 256Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ .Values.olist.storage }}}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-mcp
+spec:
+  selector: {app: olist-mcp}
+  ports: [{port: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-mcp
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: olist-mcp}}
+  template:
+    metadata:
+      labels: {app: olist-mcp}
+    spec:
+      enableServiceLinks: false
+      nodeSelector: {smartbi/role: {{ .Values.nodeRole }}}
+      containers:
+        - name: mcp
+          image: {{ .Values.image }}
+          imagePullPolicy: IfNotPresent
+          command: [python, server/olist_mcp_server.py]
+          env:
+            - {name: MCP_HOST, value: 0.0.0.0}
+            - name: READER_PASSWORD
+              valueFrom: {secretKeyRef: {name: olist, key: reader-password}}
+            - name: OLIST_DATABASE_URL
+              value: postgresql://smartbi_reader:$(READER_PASSWORD)@olist-db:5432/olist
+          ports: [{containerPort: 8000}]
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            timeoutSeconds: 6
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}

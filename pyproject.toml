@@ -5,11 +5,14 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "fastmcp>=3.1.1",
-    "google-adk[extensions]>=1.27.2",
     "httpx>=0.28.1",
-    "mcp[cli]>=1.26.0",
-    "streamlit>=1.28.0",
-    "pandas>=2.0.0",
-    "clipboard>=0.0.4",
+    "mcp[cli]>=2.2,<3",
+    "psycopg[binary]>=3.2",
+    "sqlalchemy[asyncio]>=2.0",
+    "uvicorn>=0.42",
+    "fastapi>=0.135",
+    "google-adk[mcp]>=2.11,<3",
+    "litellm[mcp]>=1.84,<1.106.3",
+    "aiosqlite>=0.22.1",
+    "starlette>=1",
 ]

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: smartbi
+description: SmartBI app with a PostgreSQL chat history database and an ngrok tunnel
+version: 0.1.0

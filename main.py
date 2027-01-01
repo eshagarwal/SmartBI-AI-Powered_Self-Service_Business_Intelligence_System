@@ -1,14 +1,6 @@
-import subprocess
-import os
+"""Start the SmartBI web server on http://localhost:7860. README.md lists what has to run first."""
 
-def main():
-    print("Hello!")
-    if os.path.exists("venv") or os.path.exists(".venv"):
-        subprocess.run(["uv", "run", "streamlit", "run", "app/smartbi.py"])
-    else:
-        print("Create venv with uv sync then run")
-        exit(-1)
-
+import uvicorn
 
 if __name__ == "__main__":
-    main()
+    uvicorn.run("app.main:app", host="127.0.0.1", port=7860)

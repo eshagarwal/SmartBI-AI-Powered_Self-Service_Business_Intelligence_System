@@ -22,22 +22,17 @@ graph LR
     classDef tools fill:#fef7e0,stroke:#fbbc04,stroke-width:2px;
     classDef ai fill:#f3e8fd,stroke:#9334e1,stroke-width:2px;
 
-    subgraph "User Interface"
-        UI[Streamlit Frontend]:::ui
-    end
+    UI[React page]:::ui
+    GW[Gateway and ADK API server]:::remote
+    AG[BI agent]:::remote
+    LLM([Language model]):::ai
+    CH[(Chats, PostgreSQL)]:::tools
+    MCP[MCP service]:::tools
+    DB[(Olist sales data, PostgreSQL)]:::tools
 
-    subgraph ADK["ADK Service Layer"]
-        LLM([Ollama Cloud]):::ai
-        SQL[BI Agent]:::remote
-    end
-
-    subgraph SQL_DB["Tools & Data (MCP)"]
-        MCP[SQLite MCP Server]:::tools
-        DB[(Olist DB)]:::tools
-    end
-
-    UI <-->|User Request| SQL
-
-    MCP <--> DB
-    
-    SQL <-.-> MCP
+    UI <-->|questions, event stream| GW
+    GW <--> AG
+    GW <--> CH
+    AG <--> LLM
+    AG <-->|MCP over HTTP| MCP
+    MCP -->|SELECT only| DB

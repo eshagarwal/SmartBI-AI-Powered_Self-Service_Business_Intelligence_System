@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: smartbi
+spec:
+  selector: {app: smartbi}
+  ports: [{port: 7860}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartbi
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: smartbi}}
+  template:
+    metadata:
+      labels: {app: smartbi}
+    spec:
+      enableServiceLinks: false
+      nodeSelector: {smartbi/role: {{ .Values.nodeRole }}}
+      containers:
+        - name: smartbi
+          image: {{ .Values.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SMARTBI_MODEL, value: {{ .Values.model | quote }}}
+            - {name: OPENAI_API_BASE, value: {{ .Values.llmUrl | quote }}}
+            # Ollama ignores the key, but the client library requires one
+            - {name: OPENAI_API_KEY, value: not-used}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: postgres, key: password}}
+            - name: DATABASE_URL
+              value: postgresql://postgres:$(POSTGRES_PASSWORD)@postgres:5432/smartbi
+            - {name: OLIST_MCP_URL, value: "http://olist-mcp:8000/mcp"}
+          ports: [{containerPort: 7860}]
+          readinessProbe:
+            httpGet: {path: /health, port: 7860}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 3Gi}

@@ -1,0 +1,5 @@
+image: docker.io/ollama/ollama:latest
+model: qwen3.8:27b-mtp-q4_K_M
+contextLength: 65536
+storage: 60Gi
+nodeRole: gpu
