@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "apple-design": {
+      "commit": "1a49b2289d23e34be196334786c8d176827586a5",
+      "computedHash": "679e732073125978df4d9dac4c81d6dda4d40ae45c9841711749e647acb9a30f",
+      "skillPath": "SKILL.md",
+      "source": "dickwu/apple-design-skill",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "google-agents-cli-adk-code": {
+      "commit": "e03bee121cbfe5761964b3ddbdc1ac252f45b756",
+      "computedHash": "1a614604e1975dd569dc304d3b22d096f57b3943884acf0c4adcbe0a06e0b6f4",
+      "skillPath": "skills/google-agents-cli-adk-code/SKILL.md",
+      "source": "google/agents-cli",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
