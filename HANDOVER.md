@@ -45,12 +45,13 @@ SLICES experiment `smartbi-20270101`, site Ghent, Ubuntu 24.04.3, private addres
 | `deploy/smoke_test.py`: four questions, three chats at once | All passed, 11 to 34 s |
 | One browser opens, lists or deletes another browser's chat | Refused |
 | Line, bar, donut and table answers in the browser, on desktop and phone width | Passed |
+| The questions in [SampleQueries.md](SampleQueries.md), with area, scatter and heatmap charts | All answered; some text had wrong totals or shares |
 | Saved chats after a reload, stopping an answer, deleting a chat | Passed |
 | Chart saved as PNG: bar chart, and line chart with trend line | Passed |
 | Public address without the login | Refused (401) |
 
 **Not tested:** a chat through the public address by Claude, many users at once, long-running use,
-recovery after a machine restarts, and area, scatter and heatmap charts on the cluster.
+and recovery after a machine restarts.
 
 ## Not in scope, or not done
 
@@ -63,6 +64,8 @@ recovery after a machine restarts, and area, scatter and heatmap charts on the c
 - **Traefik, own domain, own certificate:** ngrok replaces them.
 - **Longer model context:** `deploy/charts/ollama/values.yaml` says 65,536 tokens. The cluster still runs with 32,768;
   the next `deploy.sh` applies the new value. It needs more GPU memory and has not been tested.
+- **Wrong totals and shares in the text:** the model sometimes calculates them itself. In a test it said that the top three
+  cities have about half of all orders; it is 25%. The charts and tables were right.
 - **Monitoring and alerts:** none.
 - **Old chats in Git:** `data/session_data.db` is in this public repository and its history.
 - **Merge:** the work is on the `deployment` branch, not on `master`.

@@ -16,6 +16,7 @@ read-only PostgreSQL database, and shows the result as a chart or a sortable tab
 
 Example questions: "How did monthly revenue develop?", "Which product categories earn the most?",
 "Compare sales, delivery time and review score for the top 10 states".
+[SampleQueries.md](./SampleQueries.md) has more, with the figures to expect.
 
 ---
 
