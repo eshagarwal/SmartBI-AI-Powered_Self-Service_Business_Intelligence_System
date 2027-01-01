@@ -51,5 +51,5 @@ SmartBI remembers the conversation, so you can build on an answer:
   count three times.
 - **Name the display** if you want a certain one, for example "as a table" or "show a scatter plot".
 - **Check the text against the chart or table.** Those numbers come from the database. The model writes the text and
-  sometimes gets a total or a share wrong.
+  can still make a mistake, for example when it counts rows.
 - **Look at the query** under "How this was answered" when a figure matters.

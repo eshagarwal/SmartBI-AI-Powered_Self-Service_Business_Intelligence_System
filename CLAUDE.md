@@ -28,6 +28,7 @@ The user wants changes shown on the SLICES cluster, not by running the app on th
 `SLICES_EXPERIMENT=<name> bash deploy/deploy.sh` takes about two minutes. README.md has the steps for one machine.
 
 - `cd frontend && npm test && npm run build`: logic tests, type check and build. The image build runs them too.
+- `uv run python -m business_analyst_agent.test_tools`: the totals and shares given to the model.
 - `deploy/smoke_test.py`: real questions and access checks inside the cluster.
 - `python3 db/test_image.py`: compares the database image with the SQLite file.
 
@@ -45,6 +46,8 @@ The user wants changes shown on the SLICES cluster, not by running the app on th
   expose it directly, and never take a user ID from the page.
 - **Result rows travel in the tool responses.** The page needs all of them; `shorten_results()` gives the model a
   preview. It must copy the contents, because they can belong to the saved chat.
+- **The model must not calculate.** `summarise()` in `tools.py` gives it totals and shares with each result. A query with
+  `LIMIT` gets no shares of its own sum, because the model took those for shares of everything.
 - **Chart numbers come from the query result**, by `query_id`. Do not let the model write them.
 - **A new chart type** needs `build_spec()` in `tools.py`, `toApex()` in `vega.ts` and the tool's description.
 - **Chart font:** name it in full in `vega.ts`. With `inherit`, saved PNGs fall back to a serif font.
