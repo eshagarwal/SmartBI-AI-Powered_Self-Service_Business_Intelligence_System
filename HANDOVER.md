@@ -61,6 +61,8 @@ recovery after a machine restarts, and area, scatter and heatmap charts on the c
 - **Cluster from Docker Hub:** `eshagarwal/smartbi-app:latest` holds the new version since 1 January 2027, but
   `deploy.sh` still builds its own image on the machine `smartbi-app`. Code changes do not reach Docker Hub by themselves.
 - **Traefik, own domain, own certificate:** ngrok replaces them.
+- **Longer model context:** `deploy/charts/ollama/values.yaml` says 65,536 tokens. The cluster still runs with 32,768;
+  the next `deploy.sh` applies the new value. It needs more GPU memory and has not been tested.
 - **Monitoring and alerts:** none.
 - **Old chats in Git:** `data/session_data.db` is in this public repository and its history.
 - **Merge:** the work is on the `deployment` branch, not on `master`.

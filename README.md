@@ -72,7 +72,7 @@ Tests for the page's logic: `cd frontend && npm test`.
 SmartBI runs on a small Kubernetes (K3s) cluster on the [SLICES](https://www.slices-ri.eu/) research
 infrastructure, with the language model on a dedicated GPU machine instead of a hosted service.
 
-![SmartBI deployment on K3s](./diagram/deployment_diagram.png)
+![SmartBI on K3s: ngrok, the React app with its agent, the MCP service, two PostgreSQL databases and Ollama on a GPU machine](./diagram/deployment_diagram.png)
 
 ### The setup
 

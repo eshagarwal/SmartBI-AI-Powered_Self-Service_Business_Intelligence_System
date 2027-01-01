@@ -18,6 +18,9 @@ For the state of the cluster deployment and open work, read [HANDOVER.md](HANDOV
 - `Dockerfile`: the app and the MCP service, pushed by hand to `docker.io/eshagarwal/smartbi-app:latest`. The cluster
   does not use that copy; `deploy.sh` builds its own.
 - `deploy/`: scripts and Helm charts for K3s on SLICES.
+- `diagram/deployment_diagram.png`: exported from the Eraser file "Deployment Plan for SmartBI", and shown in README.md
+  and HANDOVER.md. After changing the diagram's code, press "Reset Layout" in Eraser before exporting, or icons overlap.
+  `architecture.mermaid` is the short version; `architecture_diagram.png` still shows the first version.
 
 ## Run and test
 
