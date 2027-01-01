@@ -3,8 +3,6 @@ import time
 import sys
 import os
 import asyncio
-import sqlite3
-from datetime import datetime
 
 
 async def setup_session(session_service, session_id):
@@ -26,33 +24,7 @@ async def setup_session(session_service, session_id):
 def get_user_sessions():
     """Fetch all sessions for the current user and app from the database."""
     try:
-        conn = sqlite3.connect("data/session_data.db")
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            SELECT
-                s.id,
-                s.create_time,
-                s.update_time
-            FROM
-                sessions AS s
-            WHERE
-                s.app_name = ? AND
-                s.user_id = ? AND
-                (EXISTS (
-                    SELECT 1
-                    FROM events e
-                    WHERE e.app_name   = s.app_name
-                      AND e.user_id    = s.user_id
-                      AND e.session_id = s.id
-                ) OR s.id = ?)
-            ORDER BY s.create_time DESC;
-        """,
-            (APP_NAME, USER_ID, current_session_id),
-        )
-        sessions = cursor.fetchall()
-        conn.close()
-        return sessions
+        return fetch_sessions(APP_NAME, USER_ID, current_session_id)
     except Exception as e:
         st.error(f"Error fetching sessions: {e}")
         return []
@@ -61,66 +33,43 @@ def get_user_sessions():
 def load_chat_history(session_id):
     """Load chat history for a specific session from the events table."""
     try:
-        conn = sqlite3.connect("data/session_data.db")
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            SELECT id, timestamp, event_data
-            FROM events
-            WHERE app_name=? AND user_id=? AND session_id=?
-            ORDER BY timestamp ASC
-        """,
-            (APP_NAME, USER_ID, session_id),
-        )
-        events = cursor.fetchall()
-        conn.close()
-
         messages = []
-        for event_id, timestamp_str, event_data_str in events:
-            try:
-                import json
-
-                event_data = json.loads(event_data_str)
-
-                # Extract user messages
-                if event_data.get("content", {}).get("role") == "user":
-                    parts = event_data.get("content", {}).get("parts", [])
-                    for part in parts:
-                        if "text" in part:
-                            messages.append(
-                                {
-                                    "role": "user",
-                                    "content": part["text"],
-                                    "thought": None,
-                                }
-                            )
-
-                # Extract assistant messages (model responses)
-                elif event_data.get("content", {}).get("role") == "model":
-                    parts = event_data.get("content", {}).get("parts", [])
-                    text_content = ""
-                    thought_content = ""
-
-                    for part in parts:
-                        if "text" in part:
-                            # Check if this is a thought (look for thought indicator)
-                            if part.get("thought", False) or "thought" in str(part):
-                                thought_content += part["text"]
-                            else:
-                                text_content += part["text"]
-
-                    if text_content:
+        for event_data in fetch_events(APP_NAME, USER_ID, session_id):
+            # Extract user messages
+            if event_data.get("content", {}).get("role") == "user":
+                parts = event_data.get("content", {}).get("parts", [])
+                for part in parts:
+                    if "text" in part:
                         messages.append(
                             {
-                                "role": "assistant",
-                                "content": text_content,
-                                "thought": thought_content if thought_content else None,
+                                "role": "user",
+                                "content": part["text"],
+                                "thought": None,
                             }
                         )
 
-            except (json.JSONDecodeError, KeyError) as e:
-                # Skip malformed events
-                continue
+            # Extract assistant messages (model responses)
+            elif event_data.get("content", {}).get("role") == "model":
+                parts = event_data.get("content", {}).get("parts", [])
+                text_content = ""
+                thought_content = ""
+
+                for part in parts:
+                    if "text" in part:
+                        # Check if this is a thought (look for thought indicator)
+                        if part.get("thought", False) or "thought" in str(part):
+                            thought_content += part["text"]
+                        else:
+                            text_content += part["text"]
+
+                if text_content:
+                    messages.append(
+                        {
+                            "role": "assistant",
+                            "content": text_content,
+                            "thought": thought_content if thought_content else None,
+                        }
+                    )
 
         return messages
     except Exception as e:
@@ -135,6 +84,7 @@ sys.path.append(ROOT_DIR)
 from styles import load_css
 from components import render_header, render_empty_state, render_messages
 from adk_service import initialize_adk, run_adk_sync
+from database import fetch_events, fetch_sessions
 
 load_css()
 
@@ -151,11 +101,7 @@ if SESSION_KEY not in st.session_state:
 else:
     current_session_id = st.session_state[SESSION_KEY]
 
-# Load chat history for current session if not already loaded
-if "messages" not in st.session_state or not st.session_state.messages:
-    st.session_state.messages = load_chat_history(current_session_id)
-
-# ✅ Run async session setup
+# ✅ Run async session setup (creates the tables in a new database, so it comes first)
 try:
     asyncio.run(setup_session(session_service, current_session_id))
 except RuntimeError:
@@ -163,6 +109,10 @@ except RuntimeError:
     asyncio.set_event_loop(loop)
     loop.run_until_complete(setup_session(session_service, current_session_id))
     loop.close()
+
+# Load chat history for current session if not already loaded
+if "messages" not in st.session_state or not st.session_state.messages:
+    st.session_state.messages = load_chat_history(current_session_id)
 
 
 # Sidebar
@@ -181,17 +131,8 @@ with st.sidebar:
 
     sessions = get_user_sessions()
     if sessions:
-        for list_session_id, create_time_str, update_time_str in sessions:
-            # Parse the create time to format it nicely
-            try:
-                create_time = datetime.strptime(
-                    create_time_str.split(".")[0],
-                    "%Y-%m-%d %H:%M:%S",
-                )
-                formatted_time = create_time.strftime("%b %d, %H:%M")
-                button_label = f"Chat from {formatted_time}"
-            except:
-                button_label = f"Chat {list_session_id.split('_')[-1]}"
+        for list_session_id, create_time in sessions:
+            button_label = f"Chat from {create_time.strftime('%b %d, %H:%M')}"
 
             # Highlight current session
             if list_session_id == st.session_state[SESSION_KEY]:

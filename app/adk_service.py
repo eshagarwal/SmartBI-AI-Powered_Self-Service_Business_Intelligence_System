@@ -7,6 +7,7 @@ from google.adk.runners import Runner
 from google.genai import types as genai_types
 
 from business_analyst_agent.agent import root_agent
+from database import session_service_config
 
 APP_NAME = "smartbi_app"
 USER_ID = "esha_user"
@@ -15,7 +16,8 @@ SESSION_KEY = "adk_session_id"
 
 @st.cache_resource
 def initialize_adk():
-    session_service = DatabaseSessionService("sqlite+aiosqlite:///./data/session_data.db")
+    db_url, engine_options = session_service_config()
+    session_service = DatabaseSessionService(db_url, **engine_options)
 
     runner = Runner(
         agent=root_agent,

@@ -1,0 +1,6 @@
+# Local chat history and secrets do not belong in the image
+data/session_data.db
+.env
+.git
+.venv
+**/__pycache__

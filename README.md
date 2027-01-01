@@ -93,18 +93,23 @@ User
 ├── app/
 │   ├── adk_service.py        # ADK runner/session setup and response handling
 │   ├── components.py         # Streamlit UI rendering helpers
+│   ├── database.py           # Chat history in SQLite or PostgreSQL
 │   ├── smartbi.py            # Main Streamlit app
 │   └── styles.py             # Custom UI styling
 ├── business_analyst_agent/
 │   └── agent.py              # Agent definition and instructions
+├── deploy/                   # K3s deployment: machine scripts and Helm charts
 ├── diagram/
 │   ├── architecture.mermaid  # Source diagram
-│   └── architecture_diagram.png # Rendered architecture diagram
+│   ├── architecture_diagram.png # Rendered architecture diagram
+│   └── deployment_diagram.png   # Deployment trial diagram
 ├── server/
 │   └── sqlite_mcp_server.py  # MCP server for schema access and SQL execution
 ├── data/
 │   ├── olist.sqlite          # Main e-commerce SQLite database
 │   └── session_data.db       # Local session/history database
+├── CLAUDE.md                 # Project context for Claude
+├── HANDOVER.md               # State of the deployment and open work
 ├── main.py                   # Legacy entrypoint file in repo
 └── pyproject.toml            # Project dependencies
 ```
@@ -179,11 +184,81 @@ This is an e-commerce dataset suited around:
 
 ## 🧾 Session Storage
 
-Chat sessions are stored locally in:
+By default, chat sessions are stored locally in:
 
 `data/session_data.db`
 
+Set `DATABASE_URL` to store them in PostgreSQL instead.
+
 The sidebar in the UI reads from this database to display previous chats and restore conversation history.
+
+---
+
+## ☸️ Deployment Trial
+
+In January 2027 we ran SmartBI on a small Kubernetes (K3s) cluster on the
+[SLICES](https://www.slices-ri.eu/) research infrastructure, with the language model on our own GPU machine
+instead of a hosted service.
+
+![SmartBI deployment on K3s](./diagram/deployment_diagram.png)
+
+*The backup shown in the diagram is planned, not built.*
+
+### The setup
+
+| Machine | Runs |
+|---|---|
+| Small VM (2 CPUs, 4 GB) | K3s server |
+| Medium VM (4 CPUs, 8 GB) | SmartBI, and PostgreSQL for the chat history |
+| Bare metal machine with an NVIDIA RTX PRO 4500 (32 GB) | Ollama with `qwen3.8:27b-mtp-q4_K_M` |
+
+- **Private machines:** none has a public address. An ngrok pod opens the connection from inside, and ngrok asks visitors for a login.
+- **Private model:** only pods inside the cluster can reach Ollama. Questions and sales data are not sent to a hosted model.
+- **Two Helm charts:** `deploy/charts/smartbi` and `deploy/charts/ollama`, each in its own namespace.
+- **Sales data:** still the read-only SQLite file, inside the app image.
+
+### What we found
+
+We asked two questions in one chat and compared the answers with the database:
+
+| Question | Answer | Correct | Time |
+|---|---|---|---|
+| How many orders are in the database in total? | 99,441 | ✅ | 5 s |
+| And how many of those were canceled? | 625 | ✅ | 7 s |
+
+This shows that the setup works. It is not a measure of answer quality in general.
+
+### Run it yourself
+
+You need a SLICES account with a project and a registered SSH key, the `slices` command line tool with the `bi`
+extension, and an ngrok account. The sales database comes from Git LFS, so run `git lfs pull` first.
+
+```bash
+slices auth login
+slices experiments create my-smartbi --duration 1d
+export SLICES_EXPERIMENT=my-smartbi
+
+bash deploy/create-machines.sh 1d   # reserve the three machines
+slices bi list                      # wait until all three are "up"
+bash deploy/install-k3s.sh          # K3s on all machines, and Helm
+bash deploy/deploy.sh               # build the image, install both charts
+bash deploy/connect-ngrok.sh        # prints the address, username and password
+```
+
+`connect-ngrok.sh` reads your token from the ngrok settings file on macOS. On another system, pass the path to
+`ngrok.yml` as an argument.
+
+The machines are shared with other researchers and are deleted when the reservation ends. Release them when you are done.
+
+### Limits of the trial
+
+- No backup: the chat history is deleted with the machines
+- Everyone with the login shares one chat history
+- One copy of each part, so no failover
+- ngrok's free plan allows 1 GB of traffic and 20,000 requests a month, and shows visitors a warning page first
+- Not tested with several users at once or over a longer time
+
+Daily commands, test results and open work are in [HANDOVER.md](./HANDOVER.md).
 
 ---
 

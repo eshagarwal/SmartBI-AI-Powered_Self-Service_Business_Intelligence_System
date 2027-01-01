@@ -1,0 +1,28 @@
+{{- if .Values.ngrok.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ngrok
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: ngrok}}
+  template:
+    metadata:
+      labels: {app: ngrok}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: ngrok
+          image: {{ .Values.ngrok.image }}
+          args: [http, "smartbi:7860", --traffic-policy-file, /etc/ngrok-policy/policy.yml, --log, stdout]
+          env:
+            - name: NGROK_AUTHTOKEN
+              valueFrom: {secretKeyRef: {name: ngrok, key: authtoken}}
+          volumeMounts: [{name: policy, mountPath: /etc/ngrok-policy, readOnly: true}]
+      volumes:
+        - name: policy
+          secret:
+            secretName: ngrok
+            items: [{key: policy.yml, path: policy.yml}]
+{{- end }}

@@ -1,0 +1,36 @@
+#cloud-config
+# GPU node for the K3s cluster (SLICES pcgen08-gpu4500, Ubuntu 24.04).
+# Installs the NVIDIA driver and container toolkit. K3s brings its own containerd and
+# finds the NVIDIA runtime by itself, so Docker is not needed.
+# Log: /var/log/gpu-setup.log. Finished when /var/lib/gpu-setup.done exists.
+write_files:
+  - path: /etc/modprobe.d/blacklist-nouveau.conf
+    content: |
+      blacklist nouveau
+      options nouveau modeset=0
+  - path: /usr/local/sbin/gpu-setup.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euxo pipefail
+      export DEBIAN_FRONTEND=noninteractive
+
+      curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
+        | gpg --batch --yes --dearmor -o /usr/share/keyrings/nvidia-container-toolkit.gpg
+      echo "deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit.gpg] https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /" \
+        > /etc/apt/sources.list.d/nvidia-container-toolkit.list
+      apt-get update
+
+      # RTX PRO 4500 (Blackwell) needs the open kernel modules
+      apt-get install -y nvidia-container-toolkit "linux-headers-$(uname -r)" \
+        nvidia-headless-580-server-open nvidia-utils-580-server
+      update-initramfs -u
+
+      # Switch from nouveau to the NVIDIA driver. Stops here if the GPU does not work.
+      modprobe -r nouveau || true
+      modprobe nvidia
+      nvidia-smi
+
+      touch /var/lib/gpu-setup.done
+runcmd:
+  - /usr/local/sbin/gpu-setup.sh > /var/log/gpu-setup.log 2>&1

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: ollama
+description: Ollama on the GPU node, reachable only from inside the cluster
+version: 0.1.0

@@ -11,7 +11,7 @@ load_dotenv()
 cwd = os.getcwd()
 
 root_agent = Agent(
-    model=LiteLlm("openai/glm-5:cloud"),
+    model=LiteLlm(os.getenv("SMARTBI_MODEL") or "openai/glm-5:cloud"),
     name="root_agent",
     description="A helpful assistant for user questions.",
     instruction="""

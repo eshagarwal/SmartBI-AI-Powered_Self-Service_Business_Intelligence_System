@@ -12,4 +12,6 @@ dependencies = [
     "streamlit>=1.28.0",
     "pandas>=2.0.0",
     "clipboard>=0.0.4",
+    "psycopg[binary]>=3.2",
+    "sqlalchemy>=2.0",
 ]
