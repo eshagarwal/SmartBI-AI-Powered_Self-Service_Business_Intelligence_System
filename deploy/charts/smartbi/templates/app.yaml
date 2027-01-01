@@ -32,9 +32,10 @@ spec:
               valueFrom: {secretKeyRef: {name: postgres, key: password}}
             - name: DATABASE_URL
               value: postgresql://postgres:$(POSTGRES_PASSWORD)@postgres:5432/smartbi
+            - {name: OLIST_MCP_URL, value: "http://olist-mcp:8000/mcp"}
           ports: [{containerPort: 7860}]
           readinessProbe:
-            httpGet: {path: /_stcore/health, port: 7860}
+            httpGet: {path: /health, port: 7860}
           resources:
             requests: {cpu: 250m, memory: 512Mi}
             limits: {memory: 3Gi}

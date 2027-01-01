@@ -2,9 +2,12 @@ image: localhost/smartbi:latest
 model: openai/qwen3.8:27b-mtp-q4_K_M
 llmUrl: http://ollama.llm.svc.cluster.local:11434/v1
 nodeRole: app
-postgres:
+postgres:  # chat history
   image: docker.io/library/postgres:17
   storage: 5Gi
+olist:  # sales data, built from db/ and pushed to Docker Hub
+  image: docker.io/eshagarwal/smartbi-olist-db:1.0
+  storage: 2Gi
 ngrok:
   # Turned on by deploy/connect-ngrok.sh, which also creates the secret "ngrok"
   enabled: false

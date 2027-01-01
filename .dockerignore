@@ -1,6 +1,10 @@
-# Local chat history and secrets do not belong in the image
-data/session_data.db
+# Data, secrets and local builds do not belong in the app image
+data
+db
 .env
 .git
+.claude
 .venv
 **/__pycache__
+**/node_modules
+frontend/dist
