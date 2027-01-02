@@ -3,9 +3,9 @@
 SmartBI answers plain-English questions about an e-commerce database. An AI agent writes the SQL, runs it on a
 read-only PostgreSQL database, and shows the result as a chart or a sortable table with a short explanation.
 
-[![SmartBI answering questions with a line chart, a table and a donut chart](./demo/preview.gif)](https://cdn.jsdelivr.net/gh/eshagarwal/SmartBI-AI-Powered_Self-Service_Business_Intelligence_System@b2a0422/demo/smartbi-demo-1080p.mp4)
+[![SmartBI answering questions with a line chart, a table and a donut chart](./demo/preview.gif)](https://youtu.be/RTB5jyBOlis)
 
-▶️ [Watch the full demo](https://cdn.jsdelivr.net/gh/eshagarwal/SmartBI-AI-Powered_Self-Service_Business_Intelligence_System@b2a0422/demo/smartbi-demo-1080p.mp4) (2:29, no sound). Long waits are shown at 4× speed.
+▶️ [Watch the full demo on YouTube](https://youtu.be/RTB5jyBOlis) (2:29, no sound). Long waits are shown at 4× speed.
 
 ---
 
